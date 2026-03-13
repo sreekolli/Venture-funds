@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Global Investor Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --ink:       #0a0a0f;
+      --paper:     #f5f2ec;
+      --cream:     #ede9e0;
+      --gold:      #c9a84c;
+      --gold-lt:   #e8d5a3;
+      --rust:      #b84c2a;
+      --slate:     #3a4a5c;
+      --muted:     #7a7a8a;
+      --border:    #d4cfc4;
+      --card-bg:   #ffffff;
+      --shadow:    0 2px 12px rgba(10,10,15,0.08);
+      --shadow-lg: 0 8px 32px rgba(10,10,15,0.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 2px solid var(--gold);
+    }
+    .logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.3rem;
+      letter-spacing: 0.02em;
+    }
+    .logo span { color: var(--gold); }
+    .api-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      background: var(--slate);
+      color: var(--gold-lt);
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--gold);
+    }
+
+    /* ── HERO ── */
+    .hero {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 3rem 2rem 2.5rem;
+      border-bottom: 1px solid #1e1e2a;
+    }
+    .hero h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      line-height: 1.1;
+      max-width: 700px;
+    }
+    .hero h1 em { font-style: italic; color: var(--gold); }
+    .hero p {
+      margin-top: 0.75rem;
+      color: #9a9aaa;
+      font-size: 0.95rem;
+      max-width: 580px;
+      line-height: 1.6;
+    }
+
+    /* ── API KEY BAR ── */
+    .api-bar {
+      background: var(--slate);
+      padding: 0.85rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .api-bar label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--gold-lt);
+      white-space: nowrap;
+    }
+    .api-bar input {
+      flex: 1;
+      min-width: 260px;
+      max-width: 460px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(201,168,76,0.4);
+      color: var(--paper);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+    }
+    .api-bar input::placeholder { color: #6a7a8a; }
+    .api-bar a {
+      font-size: 0.75rem;
+      color: var(--gold);
+      text-decoration: underline;
+      white-space: nowrap;
+    }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 0;
+      min-height: calc(100vh - 64px - 120px);
+    }
+
+    /* ── SIDEBAR ── */
+    aside {
+      background: var(--cream);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .filter-group label {
+      display: block;
+      font-size: 0.7rem;
+      font-family: 'DM Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    .filter-group select,
+    .filter-group input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--card-bg);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      color: var(--ink);
+      appearance: none;
+    }
+    .filter-group select:focus,
+    .filter-group input:focus { outline: 2px solid var(--gold); }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .chip:hover { border-color: var(--gold); color: var(--gold); }
+    .chip.active { background: var(--ink); color: var(--gold); border-color: var(--ink); }
+
+    .search-btn {
+      width: 100%;
+      padding: 10px;
+      background: var(--gold);
+      color: var(--ink);
+      font-family: 'DM Serif Display', serif;
+      font-size: 1rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      font-weight: 600;
+    }
+    .search-btn:hover { background: var(--gold-lt); transform: translateY(-1px); }
+    .search-btn:active { transform: translateY(0); }
+
+    /* ── MAIN ── */
+    main {
+      padding: 1.5rem 2rem;
+    }
+    .results-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .results-header h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.4rem;
+    }
+    .results-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* ── FIRM CARDS ── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.25rem;
+    }
+    .firm-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: box-shadow 0.2s, transform 0.15s, border-color 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .firm-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold), var(--rust));
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .firm-card:hover {
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-2px);
+      border-color: var(--gold);
+    }
+    .firm-card:hover::before { opacity: 1; }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .firm-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.05rem;
+      line-height: 1.2;
+    }
+    .firm-type-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .badge-vc   { background: #e8f4fd; color: #1a6fa8; border: 1px solid #b8d9f0; }
+    .badge-pe   { background: #fdf2e8; color: #8a4a0a; border: 1px solid #f0ceaa; }
+    .badge-ge   { background: #edf8f0; color: #1a6a3a; border: 1px solid #aae0bc; }
+    .badge-corp { background: #f5e8fd; color: #5a1a8a; border: 1px solid #d4aaee; }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .meta-item {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .meta-item svg { opacity: 0.6; }
+
+    .card-desc {
+      font-size: 0.82rem;
+      color: #555;
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-tags {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .tag {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      background: var(--cream);
+      border-radius: 20px;
+      color: var(--slate);
+      border: 1px solid var(--border);
+    }
+
+    .card-footer {
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cb-link {
+      font-size: 0.75rem;
+      color: var(--gold);
+      text-decoration: none;
+      font-family: 'DM Mono', monospace;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .cb-link:hover { text-decoration: underline; }
+    .portfolio-count {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* ── STATES ── */
+    .state-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4rem 2rem;
+      text-align: center;
+      grid-column: 1 / -1;
+    }
+    .state-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .state-box h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.4rem;
+      margin-bottom: 0.5rem;
+    }
+    .state-box p { color: var(--muted); font-size: 0.9rem; max-width: 400px; line-height: 1.6; }
+
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 1rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(10,10,15,0.7);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card-bg);
+      border-radius: 12px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } }
+    .modal-header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 1.5rem;
+      border-radius: 12px 12px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .modal-header h2 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; }
+    .modal-header p { color: #9a9aaa; font-size: 0.85rem; margin-top: 4px; }
+    .modal-close {
+      background: none; border: none; color: var(--paper);
+      font-size: 1.4rem; cursor: pointer; line-height: 1; flex-shrink: 0;
+      padding: 4px;
+    }
+    .modal-close:hover { color: var(--gold); }
+    .modal-body { padding: 1.5rem; }
+    .modal-section { margin-bottom: 1.5rem; }
+    .modal-section h3 {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+    .detail-item label {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .detail-item span {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    /* ── NOTICE ── */
+    .notice {
+      background: #fff8e8;
+      border: 1px solid var(--gold-lt);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-size: 0.8rem;
+      color: #7a5a10;
+      line-height: 1.5;
+      margin-bottom: 1.5rem;
+    }
+    .notice strong { color: #5a3a00; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Global <span>Investor</span> Explorer</div>
+  <div class="api-badge">Crunchbase API</div>
+</header>
+
+<div class="hero">
+  <h1>Find <em>PE, VC & Growth</em><br>Firms Worldwide</h1>
+  <p>Search thousands of private equity, venture capital, and growth equity investors. Filter by geography, sector, and stage. Powered by Crunchbase.</p>
+</div>
+
+<!-- API Key Bar -->
+<div class="api-bar">
+  <label>🔑 CRUNCHBASE API KEY:</label>
+  <input type="text" id="apiKeyInput" placeholder="Enter your free Crunchbase API key…" autocomplete="off"/>
+  <a href="https://data.crunchbase.com/docs/crunchbase-basic-getting-started" target="_blank">Get a free key →</a>
+</div>
+
+<div class="layout">
+
+  <!-- SIDEBAR FILTERS -->
+  <aside>
+    <div class="filter-group">
+      <label>Search Name</label>
+      <input type="text" id="searchName" placeholder="e.g. Sequoia, Blackstone…"/>
+    </div>
+
+    <div class="filter-group">
+      <label>Investor Type</label>
+      <div class="chip-group" id="typeChips">
+        <div class="chip active" data-value="venture_capital">Venture Capital</div>
+        <div class="chip active" data-value="private_equity_firm">Private Equity</div>
+        <div class="chip active" data-value="investment_bank">Growth Equity</div>
+        <div class="chip" data-value="corporate_venture_capital">CVC</div>
+        <div class="chip" data-value="family_investment_office">Family Office</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label>Geography</label>
+      <select id="geoFilter">
+        <option value="">All Regions</option>
+        <option value="United States">United States</option>
+        <option value="United Kingdom">United Kingdom</option>
+        <option value="China">China</option>
+        <option value="India">India</option>
+        <option value="Germany">Germany</option>
+        <option value="France">France</option>
+        <option value="Singapore">Singapore</option>
+        <option value="Israel">Israel</option>
+        <option value="Canada">Canada</option>
+        <option value="Brazil">Brazil</option>
+        <option value="Japan">Japan</option>
+        <option value="Australia">Australia</option>
+        <option value="Sweden">Sweden</option>
+        <option value="Switzerland">Switzerland</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label>Investment Stage Focus</label>
+      <div class="chip-group" id="stageChips">
+        <div class="chip active" data-value="seed">Seed</div>
+        <div class="chip active" data-value="early_stage_venture">Early Stage</div>
+        <div class="chip active" data-value="late_stage_venture">Late Stage</div>
+        <div class="chip active" data-value="buyout">Buyout</div>
+        <div class="chip" data-value="debt">Debt</div>
+        <div class="chip" data-value="grant">Grant</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label>Sector / Industry</label>
+      <select id="sectorFilter">
+        <option value="">All Sectors</option>
+        <option value="software">Software</option>
+        <option value="fintech">Fintech</option>
+        <option value="healthcare">Healthcare</option>
+        <option value="artificial intelligence">AI / ML</option>
+        <option value="consumer">Consumer</option>
+        <option value="energy">Energy / CleanTech</option>
+        <option value="real estate">Real Estate</option>
+        <option value="biotech">Biotech</option>
+        <option value="media">Media / Entertainment</option>
+        <option value="hardware">Hardware</option>
+        <option value="logistics">Logistics</option>
+        <option value="education">Education</option>
+      </select>
+    </div>
+
+    <button class="search-btn" id="searchBtn">Search Investors →</button>
+
+    <div class="notice">
+      <strong>Free API limits:</strong> Crunchbase Basic allows ~200 calls/day. Results cap at 25 per query. Stage & return-profile filters are enterprise-only; we approximate via firm descriptions.
+    </div>
+  </aside>
+
+  <!-- MAIN RESULTS -->
+  <main>
+    <div class="results-header">
+      <h2>Results</h2>
+      <span class="results-count" id="resultsCount">—</span>
+    </div>
+    <div class="cards-grid" id="cardsGrid">
+      <div class="state-box">
+        <div class="state-icon">🔍</div>
+        <h3>Ready to search</h3>
+        <p>Enter your Crunchbase API key, apply filters, and click <strong>Search Investors</strong> to explore global PE, VC and growth equity firms.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2 id="modalName">Firm Name</h2>
+        <p id="modalLocation">Location</p>
+      </div>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ── CHIP TOGGLE ──
+document.querySelectorAll('.chip-group').forEach(group => {
+  group.addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    chip.classList.toggle('active');
+  });
+});
+
+// ── CRUNCHBASE API CALL ──
+async function fetchInvestors(apiKey, params) {
+  const { name, types, country, sector, stages } = params;
+
+  // Build query predicate list for Crunchbase v4 Basic search
+  const predicates = [];
+
+  if (types && types.length > 0) {
+    predicates.push({
+      field_id: "facet_ids",
+      operator_id: "includes",
+      values: ["investor"]
+    });
+    predicates.push({
+      field_id: "investor_type",
+      operator_id: "includes",
+      values: types
+    });
+  } else {
+    predicates.push({
+      field_id: "facet_ids",
+      operator_id: "includes",
+      values: ["investor"]
+    });
+  }
+
+  if (country) {
+    predicates.push({
+      field_id: "location_identifiers",
+      operator_id: "includes",
+      values: [country]
+    });
+  }
+
+  if (sector) {
+    predicates.push({
+      field_id: "category_groups",
+      operator_id: "includes",
+      values: [sector]
+    });
+  }
+
+  if (stages && stages.length > 0) {
+    predicates.push({
+      field_id: "investor_stage",
+      operator_id: "includes",
+      values: stages
+    });
+  }
+
+  const payload = {
+    field_ids: [
+      "identifier",
+      "short_description",
+      "location_identifiers",
+      "investor_type",
+      "investment_stage",
+      "category_groups_list",
+      "num_investments",
+      "num_portfolio_organizations",
+      "total_funding_amount",
+      "website_url",
+      "linkedin",
+      "founded_on",
+      "short_description"
+    ],
+    predicate_values: predicates,
+    order: [{ field_id: "num_investments", sort: "desc" }],
+    limit: 25
+  };
+
+  if (name && name.trim()) {
+    payload.query = name.trim();
+  }
+
+  const url = `https://api.crunchbase.com/api/v4/searches/organizations?user_key=${apiKey}`;
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return data.entities || [];
+}
+
+// ── RENDER CARDS ──
+function investorTypeBadge(types) {
+  if (!types || types.length === 0) return { label: 'Investor', cls: 'badge-vc' };
+  const t = types[0];
+  const map = {
+    venture_capital: { label: 'VC', cls: 'badge-vc' },
+    private_equity_firm: { label: 'PE', cls: 'badge-pe' },
+    investment_bank: { label: 'Growth', cls: 'badge-ge' },
+    corporate_venture_capital: { label: 'CVC', cls: 'badge-corp' },
+    family_investment_office: { label: 'Family Office', cls: 'badge-pe' },
+  };
+  return map[t] || { label: t.replace(/_/g,' '), cls: 'badge-vc' };
+}
+
+function renderCards(entities) {
+  const grid = document.getElementById('cardsGrid');
+  const count = document.getElementById('resultsCount');
+
+  if (!entities.length) {
+    grid.innerHTML = `<div class="state-box">
+      <div class="state-icon">🏜️</div>
+      <h3>No results found</h3>
+      <p>Try broadening your filters — fewer stage/type chips selected, or remove the country filter.</p>
+    </div>`;
+    count.textContent = '0 firms';
+    return;
+  }
+
+  count.textContent = `${entities.length} firm${entities.length !== 1 ? 's' : ''}`;
+
+  grid.innerHTML = entities.map((e, i) => {
+    const p = e.properties || {};
+    const id = p.identifier || {};
+    const name = id.value || 'Unknown Firm';
+    const permalink = id.permalink || '';
+    const desc = p.short_description || '';
+    const locs = (p.location_identifiers || []).map(l => l.value).slice(0,2).join(', ');
+    const types = p.investor_type || [];
+    const badge = investorTypeBadge(types);
+    const numInv = p.num_investments || p.num_portfolio_organizations || '—';
+    const cats = (p.category_groups_list || []).slice(0,3).map(c => c.value);
+    const stages = (p.investment_stage || []).slice(0,2).map(s => s.replace(/_/g,' '));
+    const founded = p.founded_on?.value ? p.founded_on.value.substring(0,4) : '';
+    const cbUrl = permalink ? `https://www.crunchbase.com/organization/${permalink}` : '';
+
+    const tagsHtml = [...stages, ...cats].slice(0,4)
+      .map(t => `<span class="tag">${t}</span>`).join('');
+
+    return `<div class="firm-card" data-index="${i}">
+      <div class="card-top">
+        <div class="firm-name">${name}</div>
+        <span class="firm-type-badge ${badge.cls}">${badge.label}</span>
+      </div>
+      <div class="card-meta">
+        ${locs ? `<span class="meta-item">📍 ${locs}</span>` : ''}
+        ${founded ? `<span class="meta-item">📅 Est. ${founded}</span>` : ''}
+      </div>
+      ${desc ? `<div class="card-desc">${desc}</div>` : ''}
+      ${tagsHtml ? `<div class="card-tags">${tagsHtml}</div>` : ''}
+      <div class="card-footer">
+        ${cbUrl ? `<a class="cb-link" href="${cbUrl}" target="_blank" rel="noopener">View on Crunchbase ↗</a>` : '<span></span>'}
+        <span class="portfolio-count">${numInv !== '—' ? `${numInv} investments` : ''}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Store data for modal
+  window._firmData = entities;
+
+  grid.querySelectorAll('.firm-card').forEach(card => {
+    card.addEventListener('click', e => {
+      if (e.target.closest('a')) return;
+      openModal(parseInt(card.dataset.index));
+    });
+  });
+}
+
+// ── MODAL ──
+function openModal(idx) {
+  const e = window._firmData[idx];
+  const p = e.properties || {};
+  const id = p.identifier || {};
+  const name = id.value || 'Unknown';
+  const permalink = id.permalink || '';
+  const desc = p.short_description || 'No description available.';
+  const locs = (p.location_identifiers || []).map(l => l.value).join(', ') || '—';
+  const types = (p.investor_type || []).map(t => t.replace(/_/g,' ')).join(', ') || '—';
+  const numInv = p.num_investments || p.num_portfolio_organizations || '—';
+  const cats = (p.category_groups_list || []).map(c => c.value).join(', ') || '—';
+  const stages = (p.investment_stage || []).map(s => s.replace(/_/g,' ')).join(', ') || '—';
+  const founded = p.founded_on?.value ? p.founded_on.value.substring(0,4) : '—';
+  const website = p.website_url || '';
+  const cbUrl = permalink ? `https://www.crunchbase.com/organization/${permalink}` : '';
+
+  document.getElementById('modalName').textContent = name;
+  document.getElementById('modalLocation').textContent = locs;
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-section">
+      <h3>About</h3>
+      <p style="font-size:0.9rem;line-height:1.6;color:#444">${desc}</p>
+    </div>
+    <div class="modal-section">
+      <h3>Key Details</h3>
+      <div class="detail-grid">
+        <div class="detail-item"><label>Investor Type</label><span>${types}</span></div>
+        <div class="detail-item"><label>Founded</label><span>${founded}</span></div>
+        <div class="detail-item"><label>Portfolio / Investments</label><span>${numInv}</span></div>
+        <div class="detail-item"><label>HQ Location</label><span>${locs}</span></div>
+        <div class="detail-item"><label>Stage Focus</label><span>${stages}</span></div>
+        <div class="detail-item"><label>Sectors</label><span>${cats}</span></div>
+      </div>
+    </div>
+    <div class="modal-section">
+      <h3>Links</h3>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap">
+        ${cbUrl ? `<a href="${cbUrl}" target="_blank" rel="noopener" class="cb-link" style="font-size:0.9rem">🔗 Crunchbase Profile</a>` : ''}
+        ${website ? `<a href="${website}" target="_blank" rel="noopener" class="cb-link" style="font-size:0.9rem">🌐 Website</a>` : ''}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+document.getElementById('modalClose').addEventListener('click', () => {
+  document.getElementById('modalOverlay').classList.remove('open');
+});
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay'))
+    document.getElementById('modalOverlay').classList.remove('open');
+});
+
+// ── SEARCH HANDLER ──
+document.getElementById('searchBtn').addEventListener('click', async () => {
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  if (!apiKey) {
+    alert('Please enter your Crunchbase API key first.\n\nGet one free at: https://data.crunchbase.com/docs/crunchbase-basic-getting-started');
+    return;
+  }
+
+  const activeTypes = [...document.querySelectorAll('#typeChips .chip.active')].map(c => c.dataset.value);
+  const activeStages = [...document.querySelectorAll('#stageChips .chip.active')].map(c => c.dataset.value);
+
+  // Show loading
+  document.getElementById('cardsGrid').innerHTML = `
+    <div class="state-box">
+      <div class="spinner"></div>
+      <h3>Searching Crunchbase…</h3>
+      <p>Querying the global investor database. This may take a moment.</p>
+    </div>`;
+  document.getElementById('resultsCount').textContent = '…';
+
+  try {
+    const entities = await fetchInvestors(apiKey, {
+      name: document.getElementById('searchName').value,
+      types: activeTypes,
+      country: document.getElementById('geoFilter').value,
+      sector: document.getElementById('sectorFilter').value,
+      stages: activeStages
+    });
+    renderCards(entities);
+  } catch (err) {
+    document.getElementById('cardsGrid').innerHTML = `
+      <div class="state-box">
+        <div class="state-icon">⚠️</div>
+        <h3>API Error</h3>
+        <p><strong>${err.message}</strong><br><br>
+        Common fixes:<br>
+        • Double-check your API key<br>
+        • Crunchbase free tier: 200 calls/day limit<br>
+        • Some filter combos aren't available on Basic tier</p>
+      </div>`;
+    document.getElementById('resultsCount').textContent = 'Error';
+  }
+});
+
+// Allow Enter key on search input
+document.getElementById('searchName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('searchBtn').click();
+});
+</script>
+</body>
+</html>
